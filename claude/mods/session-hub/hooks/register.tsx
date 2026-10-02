@@ -12,10 +12,10 @@ const confirming = atom({ plugin: 'session-hub', key: 'confirming' } as const, n
 const snapshot = async ($: any): Promise<Gauge> => ({ limits: (await $.session.usage()).rateLimits })
 
 const PEER_STYLE: Record<string, { color: string; icon: string }> = {
-  processing: { color: 'cyan', icon: '●' },
-  waiting_input: { color: 'yellow', icon: '◐' },
-  done: { color: 'green', icon: '✓' },
-  error: { color: 'red', icon: '✗' },
+  processing: { color: 'cyan', icon: '🔥' },
+  waiting_input: { color: 'yellow', icon: '✋' },
+  done: { color: 'green', icon: '🎉' },
+  error: { color: 'red', icon: '🚨' },
 }
 
 const ageLabel = (sec: number) =>
