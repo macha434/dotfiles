@@ -121,12 +121,11 @@ printf '%s   %s   %s\n' \
     "$(window_field 7d  .rate_limits.seven_day 7 86400)" \
     "${D}in${R} ${in_tok} ${D}out${R} ${out_tok}"
 
-# 他セッションの状態 (~/.claude/agent-status/<session_id>.json は claude/agent-status.sh が書く)。
-# processing/waiting_input は放置、done は書き込みから 60 秒だけ見せて消す。
-# 更新が 15 分止まっているものは異常終了 (kill 等で SessionEnd が発火しなかった) とみなし削除する。
+# agent-status (claude/agent-status.sh が書く) の保守。他セッションの表示はここでは行わない
+# (mod のペインが読む)。自分の session_name を rank 3 で書き、終わったセッションのファイルを消す。
+# done は書き込みから 60 秒だけ残す。更新が止まっただけのものは (入力待ちで放置など) 消さない。
 self=$(q '.session_id')
 now=$(date +%s)
-line4=""
 agent_dir="$HOME/.claude/agent-status"
 
 # session_name (手動 /rename か AI 生成タイトル) は statusLine の JSON にしか
@@ -135,8 +134,8 @@ agent_dir="$HOME/.claude/agent-status"
 self_name=$(q '.session_name')
 self_file="$agent_dir/$self.json"
 if [ -n "$self_name" ] && [ -f "$self_file" ]; then
-    self_rank=$(jq -r '.name_rank // 0' "$self_file" 2>/dev/null)
-    if [ "${self_rank:-0}" -lt 3 ]; then
+    # rank 3 になった後も、名前が変わっていれば (/rename) 書き直す
+    if [ "$(jq -r '.name // empty' "$self_file" 2>/dev/null)" != "$self_name" ]; then
         tmp="$self_file.tmp.$$"
         jq --arg n "$self_name" '.name = $n | .name_rank = 3' "$self_file" > "$tmp" 2>/dev/null \
             && mv "$tmp" "$self_file"
@@ -151,23 +150,8 @@ if [ -d "$agent_dir" ]; then
 
         ts=$(jq -r '.updated_at // 0' "$f" 2>/dev/null)
         age=$((now - ${ts:-0}))
-        if [ "$age" -gt 900 ] || { [ "$(jq -r '.state // empty' "$f" 2>/dev/null)" = "done" ] && [ "$age" -gt 60 ]; }; then
+        if [ "$age" -gt 60 ] && [ "$(jq -r '.state // empty' "$f" 2>/dev/null)" = "done" ]; then
             rm -f "$f" 2>/dev/null
-            continue
         fi
-
-        state=$(jq -r '.state // empty' "$f" 2>/dev/null)
-        aname=$(jq -r '.name // "?"' "$f" 2>/dev/null)
-        case "$state" in
-            processing)    c=$CYN; icon="●" ;;
-            waiting_input) c=$YEL; icon="◐" ;;
-            done)          c=$GRN; icon="✓" ;;
-            error)         c=$RED; icon="✗" ;;
-            *)             continue ;;
-        esac
-        line4="${line4}${line4:+   }${c}${icon}${R} ${aname}"
     done
-fi
-if [ -n "$line4" ]; then
-    printf '%s\n' "$line4"
 fi

@@ -216,7 +216,6 @@ settings.json と違ってマージは要らない。`~/.claude/keybindings.json
 NORMAL · claude-opus-5 · high · fast off · ctx 8%               ← vim モード / モデル ID / effort / fast / コンテキスト
 5h: ████████░░ 76% (4h00m)   7d: ██░░░░░░░░ 21% (3d00h)   in 8.5k out 1.2k
                                                             ↑ レート制限（残り） / トークン
-● webapp   ◐ dotfiles/my-worktree   ✓ api                       ← 他セッションの状態（居るときだけ）
 ```
 
 レート制限は**残り使用率**（`100 - used_percentage`）を 10 マスのバー（`█`/`░`）と数値で出す。
@@ -236,10 +235,11 @@ NORMAL · claude-opus-5 · high · fast off · ctx 8%               ← vim モ�
 
 同じマシン上で複数の Claude Code セッション（tmux の別ペイン等）を並行して動かしているとき、
 自分以外のセッションが「処理中／入力待ち／完了／エラー」のどれかを、名前つき・色つきで
-3 行目に出す。[issue #91870](https://github.com/anthropics/claude-code/issues/91870) で
-提案されている実験的な Function Hooks（`CLAUDE_CODE_ENABLE_FUNCTION_HOOKS`）は未公開・
-未ドキュメントで API も流動的なため使わず、既存の（ドキュメント化済みの）hooks と
-statusLine だけで組んでいる。
+Claude Code の mod（`sample-mod` のペイン）に出す。ステータスラインには出さない。
+状態を書く側は、ドキュメント化済みの hooks と statusLine だけで組んでいる。
+表示側の mod は [issue #91870](https://github.com/anthropics/claude-code/issues/91870) で
+提案されている実験的な Function Hooks を使うため、API が変わると壊れうる。
+この mod は dotfiles の管理外（`~/.claude/dev-mods/`）にあり、リポジトリには含まれない。
 
 しくみは書き手と読み手に分かれる。
 
@@ -272,17 +272,17 @@ statusLine だけで組んでいる。
   タイトルが消える、という分かりづらい挙動になる）ため。AI 生成タイトルは日本語で
   指示しても英語 3〜5 単語程度になる傾向があり、日本語のまま出したい場合は rank 2
   （最初の指示文の冒頭）のほうが有効なことが多い。
-- **読み手** `claude/statusline-command.sh` の末尾。まず自分自身の `session_name` が
+- **読み手（保守）** `claude/statusline-command.sh` の末尾。表示はせず、まず自分自身の `session_name` が
   取れていれば、自分の `~/.claude/agent-status/<自分の session_id>.json` を rank 3
   として上書きする（前述の通り hooks からは書けない情報のため、ここでしか書けない）。
-  そのうえで `~/.claude/agent-status/*.json` を
-  舐めて自分の `session_id` を除外し、`state` ごとに色つきの記号（`●`/`◐`/`✓`/`✗`）を
-  `name` の前に振って 1 行にまとめる（processing=シアン `●`、waiting_input=黄色 `◐`、
-  done=緑 `✓`、error=赤 `✗`）。色と記号を両方変えているのは色だけだと色覚特性によっては
-  区別しづらいため。他セッションが 1 つも居なければ行ごと出さない。
-  `updated_at` から 15 分以上更新が無いものは、端末を kill する等で
-  `SessionEnd` が発火せず残ったゴミとみなして読み手側が削除する。`done` はセッション終了が
-  見えた証拠として 60 秒だけ残してから同様に削除する（即消すと「完了した」の一瞬が見えない）。
+  そのうえで `~/.claude/agent-status/*.json` を舐めて、終わった（`done`）ものを消す。
+  表示側（mod のペイン）は同じファイルを読み、自分を除き、プロジェクト（`cwd` のリポジトリ名、
+  worktree は親にまとめる）ごとに `●`/`◐`/`✓`/`✗` と `name` を並べる（processing=シアン `●`、
+  waiting_input=黄色 `◐`、done=緑 `✓`、error=赤 `✗`。色だけだと色覚特性によっては区別しづらいため記号も変えている）。
+  `done` はセッション終了が見えた証拠として 60 秒だけ残してから削除する（即消すと「完了した」の
+  一瞬が見えない）。更新が止まっているだけのもの（入力待ちで放置など）は消さない。表示側は
+  `claude agents --json` に載っているセッションだけを出し、更新が新しい順に最大 5 件に絞る。
+  `claude agents` が取れないときだけは、更新が 15 分止まったものを表示から外す（ファイルは消さない）。
 
 同一マシン内のセッション同士が `~/.claude/` を共有していることに依存する。Claude Code
 Remote 経由のクラウドセッションは別コンテナで動き、この `~/.claude/` を共有しないため
@@ -316,7 +316,7 @@ claude-sonnet-5 · allow-all off · ctx 42%    ← モデル ID / パーミッ�
 ai 1.25   premium 7                          ← 消費
 ```
 
-Claude 版も他セッション表示（居るときだけの動的な行）を除けば 2 行なので、行数自体は揃っている。
+Claude 版も 2 行なので、行数は揃っている。
 
 | Claude 版 | Copilot 版 |
 | --- | --- |

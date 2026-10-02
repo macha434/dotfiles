@@ -83,7 +83,7 @@ Layout:
 | `lib/common.sh` | OS detection, Windows path resolution, `install_file`, logging |
 | `install.d/<name>.sh` | Installs one tool. The file name is the name accepted on the command line |
 | `vscode/` | VS Code's files themselves |
-| `claude/` | Claude Code's files themselves, including `settings.json`, the status line script, and `agent-status.sh` (the hook script behind the status line's other-sessions display) |
+| `claude/` | Claude Code's files themselves, including `settings.json`, the status line script, and `agent-status.sh` (the hook script that records each session's state for the other-sessions pane) |
 | `codex/` | Codex CLI's `config.toml`, kept in step with `claude/settings.json` |
 | `copilot/` | GitHub Copilot CLI's `settings.json` and status line script, kept in step with `claude/` |
 | `features/` | Dev container features published to GHCR, with their tests. Not touched by `install.sh` |
