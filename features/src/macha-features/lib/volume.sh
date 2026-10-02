@@ -4,7 +4,6 @@ require_assets() {
     for f in claude/statusline-command.sh claude/settings.json claude/keybindings.json \
              codex/config.toml \
              copilot/statusline-command.sh copilot/settings.json \
-             herdr/config.toml \
              claude-skills.json codex-skills.json copilot-skills.json; do
         if [ ! -f "$SRC/$f" ]; then
             echo "macha-features: $f が無い。features/sync-assets.sh を先に実行すること" >&2
@@ -53,13 +52,4 @@ symlink_claude_json() {
     fi
     ln -sfn "$claude_json_state" "$claude_json"
     chown -h "$USERNAME:$USERNAME" "$claude_json"
-}
-
-# herdr の既定 config.toml を配置する
-install_herdr_config() {
-    [ "${HERDR:-false}" = "true" ] || return 0
-
-    install -d -o "$USERNAME" -g "$USERNAME" "$HOME_DIR/.config/herdr"
-    install -m 644 -o "$USERNAME" -g "$USERNAME" \
-            "$SRC/herdr/config.toml" "$HOME_DIR/.config/herdr/config.toml"
 }

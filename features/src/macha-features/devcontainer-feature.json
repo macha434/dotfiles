@@ -20,11 +20,6 @@
             "default": false,
             "description": "Install the GitHub Copilot CLI and apply the status line"
         },
-        "herdr": {
-            "type": "boolean",
-            "default": false,
-            "description": "Install herdr"
-        },
         "graphify": {
             "type": "boolean",
             "default": false,

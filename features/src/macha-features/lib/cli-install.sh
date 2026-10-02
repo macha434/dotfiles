@@ -43,12 +43,6 @@ install_copilot_cli() {
     '
 }
 
-install_herdr_cli() {
-    [ "${HERDR:-false}" = "true" ] || return 0
-    echo "macha-features: herdr を入れる"
-    curl_pipe_install https://herdr.dev/install.sh sh
-}
-
 # graphify (PyPI: graphifyy) が要る uv を入れる。$HOME/.local/bin に入るので volume の外
 ensure_uv() {
     [ "${GRAPHIFY:-false}" = "true" ] || return 0

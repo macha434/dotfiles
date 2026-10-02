@@ -11,7 +11,6 @@ agent の CLI 導入とステータスラインの適用も行う。
         "claude": true,
         "codex": false,
         "copilot": false,
-        "herdr": false,
         "graphify": false,
         "claudeSkills": false,
         "codexSkills": false,
@@ -35,7 +34,6 @@ VS Code のユーザー設定に書けば、以後このマシンで作るすべ
 | `claude` | boolean | `true` | Claude Code CLI を入れ、ステータスラインを当てる |
 | `codex` | boolean | `false` | Codex CLI を入れる |
 | `copilot` | boolean | `false` | GitHub Copilot CLI を入れ、ステータスラインを当てる |
-| `herdr` | boolean | `false` | herdr を入れ、既定の config.toml を置く |
 | `graphify` | boolean | `false` | [Graphify](https://github.com/Graphify-Labs/graphify)（`graphifyy`）を入れ、有効な `claude`/`codex`/`copilot` にスキルとして登録する |
 | `claudeSkills` | boolean | `false` | [`claude-skills.json`](./claude-skills.json) に載っている Claude Code plugin を全部入れる(`claude` が有効な場合のみ意味を持つ) |
 | `codexSkills` | boolean | `false` | [`codex-skills.json`](./codex-skills.json) に載っている Codex plugin を全部入れる(`codex` が有効な場合のみ意味を持つ) |
@@ -47,12 +45,7 @@ VS Code のユーザー設定に書けば、以後このマシンで作るすべ
 `gh auth login` の資格情報だけを持続化する）。オプションが決めるのはそれ以外の agent の
 CLI を入れるかどうかと設定を当てるかどうかだけ。
 
-**herdr はこの永続化の対象外。** ログインのような失うと困る状態が無く、設定も既定値のまま
-配る方針なので、他の 4 つと違い volume 化していない。`herdr` オプションが決めるのは CLI の
-導入と `~/.config/herdr/config.toml` の配置のみで、コンテナを作り直すとその config.toml は
-リポジトリの既定値に戻る。
-
-**graphify も CLI 本体は herdr と同じく volume の対象外**（`~/.local/` に入るので
+**graphify は CLI 本体が volume の対象外**（`~/.local/` に入るので
 イメージ側に焼ける）。ただし `graphify install --platform <name>` が書き込む先
 （`~/.claude/skills/`・`~/.codex/`・`~/.copilot/` 配下）はどれも volume の中なので、
 CLI 本体とは別のタイミングで扱う。CLI 本体は `install.sh`（ビルド時）で `uv tool install`
@@ -101,15 +94,15 @@ volume "agent-state"
 
 | いつ | 何を | なぜそこか |
 | --- | --- | --- |
-| **ビルド時** `install.sh` (root) | volume のマウント先を用意、symlink（`~/.claude` `~/.codex` `~/.copilot` `~/.claude.json` `~/.config/gh`）、Claude Code / Copilot / herdr / Graphify の CLI、設定テンプレートと statusline スクリプトの配置、herdr の config.toml | コピーアップに乗せるにはビルド時でないといけない。Claude Code・Copilot・herdr・Graphify はどれも `~/.local/` に入る（volume の外）のでイメージに焼ける |
+| **ビルド時** `install.sh` (root) | volume のマウント先を用意、symlink（`~/.claude` `~/.codex` `~/.copilot` `~/.claude.json` `~/.config/gh`）、Claude Code / Copilot / Graphify の CLI、設定テンプレートと statusline スクリプトの配置 | コピーアップに乗せるにはビルド時でないといけない。Claude Code・Copilot・Graphify はどれも `~/.local/` に入る（volume の外）のでイメージに焼ける |
 | **起動ごと** `entrypoint.sh` (root) | 所有権の補正、claude/settings.json と copilot/settings.json へのテンプレートマージ、keybindings.json の symlink | どちらも volume の中。ビルド時に書くとコピーアップが起きる初回にしか届かない |
 | **作成後** `ensure-codex.sh` (remote user) | Codex CLI | 下記 |
 | **作成後** `ensure-skills.sh` (remote user、`ensure-codex.sh` の後) | lean / luna-shunt の marketplace 追加とインストール、有効な `claude`/`codex`/`copilot` への Graphify スキル登録 | プラグインとスキルは `~/.claude/`・`~/.codex/`・`~/.copilot/` 配下(いずれも volume の中)へ書き込むため、CLI 本体と同じく volume マウント後でないと書けない |
 
 ### Codex だけ扱いが違う理由
 
-4 つのうち Codex だけが postCreate なのは、インストーラの置き先が違うから。Claude Code・
-Copilot・herdr はどれも `~/.local/`（と Copilot は `~/.cache/copilot/`）に入る。volume の
+3 つのうち Codex だけが postCreate なのは、インストーラの置き先が違うから。Claude Code・
+Copilot はどれも `~/.local/`（と Copilot は `~/.cache/copilot/`）に入る。volume の
 外なのでイメージに焼ける。postCreate にすると、コンテナを作り直すたびに数百 MB のダウンロードが
 走ることになる。
 

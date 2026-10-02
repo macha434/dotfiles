@@ -14,7 +14,6 @@ on:
       - 'codex/config.toml'
       - 'copilot/statusline-command.sh'
       - 'copilot/settings.json'
-      - 'herdr/config.toml'
   push:
     branches: [main]
     paths:
@@ -27,7 +26,6 @@ on:
       - 'codex/config.toml'
       - 'copilot/statusline-command.sh'
       - 'copilot/settings.json'
-      - 'herdr/config.toml'
 
 jobs:
   test:

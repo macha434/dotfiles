@@ -25,13 +25,11 @@ require_assets
 setup_state_dir
 symlink_agent_dirs
 symlink_claude_json
-install_herdr_config
 
 ensure_jq
 ensure_uv
 install_claude_cli
 install_copilot_cli
-install_herdr_cli
 install_graphify_cli
 # Codex はここでは入れない。バイナリが volume 内に入るため、毎起動 runtime/ensure-codex.sh 側で判定する
 setup_path_profile
@@ -66,7 +64,6 @@ install -m 644 "$SRC/lib/graphify.sh" "$SHARE/lib/graphify.sh"
     printf 'CLAUDE=%q\n'         "${CLAUDE:-false}"
     printf 'CODEX=%q\n'          "${CODEX:-false}"
     printf 'COPILOT=%q\n'        "${COPILOT:-false}"
-    printf 'HERDR=%q\n'          "${HERDR:-false}"
     printf 'GRAPHIFY=%q\n'       "${GRAPHIFY:-false}"
     printf 'CLAUDE_SKILLS=%q\n'  "${CLAUDESKILLS:-false}"
     printf 'CODEX_SKILLS=%q\n'   "${CODEXSKILLS:-false}"
