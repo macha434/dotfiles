@@ -1,5 +1,5 @@
 export type Limit = { kind: string; percentUsed: number; resetsAt?: string }
-export type Gauge = { model: string; percent?: number; limits: Limit[]; usd?: number }
+export type Gauge = { limits: Limit[] }
 
 export type ResetKind = 'five_hour' | 'seven_day'
 

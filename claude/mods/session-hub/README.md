@@ -3,13 +3,13 @@
 Claude Code の mod（Function Hooks）。`~/.claude/mods/session-hub/` に置かれ、`claude/settings.json` の
 `env.CLAUDE_CODE_PLUGIN_DIRS` が読み込む（`install.sh` が配置する）。
 
-- **`/sessions`**: 他セッションの一覧ペイン。上部に自分のモデル・ctx・レート制限・コスト。
+- **`/sessions`**: 他セッションの一覧ペイン。セッション起動時に自動で開く(閉じたら `/sessions` で開き直す)。
   - 元データは `claude agents --json`（生きているセッション・名前・種類）と
     `~/.claude/agent-status/*.json`（状態。`claude/agent-status.sh` が書く）。
   - プロジェクト（cwd のリポジトリ名、worktree は親にまとめる）ごとに最大 5 件、更新が新しい順。
   - 止まっているセッションの名前は押すと `/resume`。バックグラウンドで動いているものは
     `/resume` できない（別プロジェクトも見つからない）ので、表示だけ。
-- **バンド（AbovePrompt）**: 5 時間 / 1 週間制限に達したときだけ出る。確認を挟んで `/limit-reset` を実行する。
+- **バンド（AbovePrompt）**: ペインが出ていないあいだ `Sessions` ボタンを出し、押すとペインを開く（狭い端末でも表示される）。5 時間 / 1 週間制限に達したときは、続けて確認つきの `/limit-reset` 案内を出す。
   A（リセット権）と B（週の枠を使った 5h リセット）はどちらも `/limit-reset` で、どちらが動くかは
   Claude Code 側が決める。mod は案内の文言を変えるだけ。
 

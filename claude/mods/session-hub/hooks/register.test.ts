@@ -11,11 +11,12 @@ const setup = (
   files: Record<string, string>,
   agents: { sessionId: string; name: string; kind?: string }[],
   rateLimits: { kind: string; percentUsed: number }[] = [{ kind: 'five_hour', percentUsed: 10 }],
+  panes: { id: string; title: string; isShown: boolean; isFocused: boolean; isPlaced: boolean }[] = [],
 ) => {
   on('process.run', async () => ({
     value: { exitCode: 0, stdout: JSON.stringify(agents), stderr: '' },
   }))
-  on('session.model', async () => ({ value: 'sonnet' }))
+  on('ui.panes', async () => ({ value: panes }))
   on('session.id', async () => ({ value: 'self' }))
   on('env.get', async () => ({ value: '/home/x' }))
   on('clock.now', async () => ({ value: NOW * 1000 }))
@@ -43,7 +44,7 @@ const mount = ($: any, surface: 'terminal' | 'desktop') =>
   })
 
 describe('session-hub', () => {
-  test('ペインはサマリ行と、他セッションの状態を出す', async ($, on) => {
+  test('ペインは他セッションの状態を出す', async ($, on) => {
     setup(
       on,
       {
@@ -68,7 +69,6 @@ describe('session-hub', () => {
 
     for (const surface of ['terminal', 'desktop'] as const) {
       const ui = await mount($, surface)
-      expect(await ui.find({ type: 'Text', text: /sonnet/ })).toBeDefined()
       expect(await ui.find({ type: 'Button', key: 'peer-a', text: /title-a/ })).toBeDefined()
       // バックグラウンドのセッションは押せない表示だけ
       expect(await ui.find({ type: 'Button', key: 'peer-b' })).toBeUndefined()
@@ -119,7 +119,7 @@ describe('session-hub', () => {
     await ui.unmount()
   })
 
-  // バンドは制限に達したときだけ出る。確認 → /limit-reset の順
+  // バンドは Sessions ボタンと、制限に達したときのリセット案内。確認 → /limit-reset の順
   const band = ($: any, surface: 'terminal' | 'desktop' = 'terminal') =>
     $.ui.mount({
       plugin: 'session-hub',
@@ -166,7 +166,7 @@ describe('session-hub', () => {
     })
   }
 
-  test('両方に達していれば 1 週間制限の案内を優先し、どちらも達していなければ出さない', async ($, on) => {
+  test('両方に達していれば 1 週間制限の案内を優先する', async ($, on) => {
     setup(on, {}, [], [
       { kind: 'five_hour', percentUsed: 100 },
       { kind: 'seven_day', percentUsed: 100 },
@@ -177,9 +177,37 @@ describe('session-hub', () => {
     await ui.unmount()
   })
 
-  test('制限に達していなければバンドは何も描かない', async ($, on) => {
+  test('制限に達していなくても Sessions ボタンを出し、押すとペインを開く。リセット案内は出さない', async ($, on) => {
     setup(on, {}, [], [{ kind: 'seven_day', percentUsed: 99.9 }])
-    // 描かないと下に答える hook が無いので、mount が拒まれる
-    await expect(band($)).rejects.toThrow()
+    const opened: string[] = []
+    on('ui.open', async (_$: any, e: any) => {
+      opened.push(e.id)
+
+      return { value: undefined }
+    })
+    const ui = await band($)
+    expect(await ui.find({ type: 'Button', key: 'reset' })).toBeUndefined()
+    await $.ui.press({ plugin: 'session-hub', key: 'open-sessions', surface: 'terminal' })
+    expect(opened).toEqual(['sessions-pane'])
+    await ui.unmount()
+  })
+
+  const paneOf = (isPlaced: boolean) => [
+    { id: 'sessions-pane', title: 'Sessions', isShown: true, isFocused: false, isPlaced },
+  ]
+
+  test('待機中 (未配置) のペインでは Sessions ボタンを隠さない', async ($, on) => {
+    setup(on, {}, [], [{ kind: 'seven_day', percentUsed: 10 }], paneOf(false))
+    const ui = await band($)
+    expect(await ui.find({ type: 'Button', key: 'open-sessions' })).toBeDefined()
+    await ui.unmount()
+  })
+
+  test('ペインが出ているあいだは Sessions ボタンを隠し、リセット案内だけ残す', async ($, on) => {
+    setup(on, {}, [], [{ kind: 'seven_day', percentUsed: 100 }], paneOf(true))
+    const ui = await band($)
+    expect(await ui.find({ type: 'Button', key: 'open-sessions' })).toBeUndefined()
+    expect(await ui.find({ type: 'Button', key: 'reset' })).toBeDefined()
+    await ui.unmount()
   })
 })

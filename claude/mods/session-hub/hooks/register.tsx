@@ -8,42 +8,8 @@ const gauge = atom({ plugin: 'session-hub', key: 'gauge' } as const, null)
 const tick = atom({ plugin: 'session-hub', key: 'tick' } as const, 0)
 const confirming = atom({ plugin: 'session-hub', key: 'confirming' } as const, null)
 
-const LABEL: Record<string, string> = { five_hour: '5h', seven_day: '7d' }
-
-// 使用率に応じた色 (statusline-command.sh の ctx と同じ閾値)
-const levelColor = (p: number) => (p >= 90 ? 'red' : p >= 70 ? 'yellow' : 'green')
-
-// 現在のモデル・使用率・レート制限・コストを取り直す (バンドとペインで共通)
-const snapshot = async ($: any): Promise<Gauge> => {
-  const now = await $.session.usage()
-
-  return {
-    model: await $.session.model(),
-    percent: now.context.percent,
-    limits: now.rateLimits,
-    usd: now.cost?.usd,
-  }
-}
-
-// バンドとペインで共通のサマリ行
-const Summary = ({ Box, Text, g }: { Box: any; Text: any; g: Gauge }) => (
-  <Box>
-    <Text color="blue">{g.model || '?'}</Text>
-    <Text dimColor> · ctx </Text>
-    {g.percent === undefined ? (
-      <Text dimColor>--</Text>
-    ) : (
-      <Text color={levelColor(g.percent)}>{Math.round(g.percent)}%</Text>
-    )}
-    {g.limits.map(one => (
-      <Text key={one.kind} dimColor>
-        {' · '}
-        {LABEL[one.kind] ?? one.kind} {Math.round(100 - one.percentUsed)}%
-      </Text>
-    ))}
-    {g.usd !== undefined && <Text dimColor> · ${g.usd.toFixed(2)}</Text>}
-  </Box>
-)
+// 現在のレート制限を取り直す (バンドで使う)
+const snapshot = async ($: any): Promise<Gauge> => ({ limits: (await $.session.usage()).rateLimits })
 
 const PEER_STYLE: Record<string, { color: string; icon: string }> = {
   processing: { color: 'cyan', icon: '●' },
@@ -208,6 +174,11 @@ const RESET_TEXT: Record<ResetKind, { notice: string; button: string; ask: strin
   },
 }
 
+const openPane = async ($: any) => {
+  await $.ui.open({ id: PANE, title: 'Sessions' })
+  await update($, tick, n => n + 1)
+}
+
 const runReset = async ($: any) => {
   await update($, confirming, () => null)
   try {
@@ -230,18 +201,15 @@ export const register: Register = on => {
       description: '他セッションの状態ペインを開く',
     })
 
+    // 起動時から開いておく
+    await $.ui.open({ id: PANE, title: 'Sessions' })
+
     return next(e)
   })
 
-  // コンテキスト・レート制限・コストが動くたびに gauge を更新し、読んでいる描画を再描画する
+  // レート制限が動くたびに gauge を更新し、読んでいる描画を再描画する
   on('session.measure', async ($, e, next) => {
-    const next_: Gauge = {
-      model: await $.session.model(),
-      percent: e.context.percent,
-      limits: e.rateLimits,
-      usd: e.cost?.usd,
-    }
-    await update($, gauge, () => next_)
+    await update($, gauge, () => ({ limits: e.rateLimits }))
 
     return next(e)
   })
@@ -254,7 +222,6 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    await read($, gauge) // session.measure での更新を購読するだけ。値は下で取り直す
     await read($, tick)
     const { Box, Button, Text } = $.ui.resolve(e)
     const peers = await loadPeers($)
@@ -262,7 +229,6 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column">
-        <Summary Box={Box} Text={Text} g={await snapshot($)} />
         {peers.length === 0 && <Text dimColor>他のセッションはありません。</Text>}
         <PeerGroups
           Box={Box}
@@ -275,9 +241,19 @@ export const register: Register = on => {
     )
   })
 
-  // 制限に達したときだけ出す。確認を挟んで /limit-reset を実行する
+  // ペインが閉じたらバンドを描き直し、ボタンを戻す
+  on('ui.close', async ($, e, next) => {
+    const result = await next(e)
+    await update($, tick, n => n + 1)
+
+    return result
+  })
+
+  // ペインが出ていないときだけ、開くボタンを出す。制限に達したときは、続けて確認つきのリセット案内を出す。
+  // 押して開いたペインは、狭い端末でも表示される (起動時の自動オープンは 144 桁未満だと待機になる)
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     await read($, gauge) // session.measure での更新を購読するだけ。値は下で取り直す
+    await read($, tick)
     const asked = await read($, confirming)
 
     if (e.props.hasSurvey) {
@@ -285,24 +261,33 @@ export const register: Register = on => {
     }
 
     const reached = reachedLimit((await snapshot($)).limits)
-    if (reached === null) {
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const text = reached && RESET_TEXT[reached]
+    const isOpen = (await $.ui.panes()).some((p: any) => p.id === PANE && p.isPlaced)
+
+    if (isOpen && !text) {
       return next(e)
     }
 
-    const { Box, Button, Text } = $.ui.resolve(e)
-    const text = RESET_TEXT[reached]
-
-    return asked === reached ? (
+    return (
       <Box>
-        <Text color="yellow">{text.ask} </Text>
-        <Button key="reset-yes" label="はい" onPress={() => void runReset($)} />
-        <Text> </Text>
-        <Button key="reset-no" label="やめる" onPress={() => update($, confirming, () => null)} />
-      </Box>
-    ) : (
-      <Box>
-        <Text color="red">{text.notice} </Text>
-        <Button key="reset" label={text.button} onPress={() => update($, confirming, () => reached)} />
+        {!isOpen && (
+          <Button key="open-sessions" label="Sessions" onPress={() => void openPane($)} />
+        )}
+        {!isOpen && text && <Text> </Text>}
+        {text && asked === reached ? (
+          <Box>
+            <Text color="yellow">{text.ask} </Text>
+            <Button key="reset-yes" label="はい" onPress={() => void runReset($)} />
+            <Text> </Text>
+            <Button key="reset-no" label="やめる" onPress={() => update($, confirming, () => null)} />
+          </Box>
+        ) : text ? (
+          <Box>
+            <Text color="red">{text.notice} </Text>
+            <Button key="reset" label={text.button} onPress={() => update($, confirming, () => reached)} />
+          </Box>
+        ) : null}
       </Box>
     )
   })
