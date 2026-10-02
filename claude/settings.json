@@ -9,6 +9,9 @@
   },
   "model": "sonnet",
   "enableWorkflows": true,
+  "env": {
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods"
+  },
   "statusLine": {
     "type": "command",
     "command": "~/.claude/statusline-command.sh",

@@ -235,11 +235,12 @@ NORMAL · claude-opus-5 · high · fast off · ctx 8%               ← vim モ�
 
 同じマシン上で複数の Claude Code セッション（tmux の別ペイン等）を並行して動かしているとき、
 自分以外のセッションが「処理中／入力待ち／完了／エラー」のどれかを、名前つき・色つきで
-Claude Code の mod（`sample-mod` のペイン）に出す。ステータスラインには出さない。
+Claude Code の mod（[`claude/mods/session-hub`](../../../claude/mods/session-hub)、`/sessions` のペイン）に出す。ステータスラインには出さない。
 状態を書く側は、ドキュメント化済みの hooks と statusLine だけで組んでいる。
 表示側の mod は [issue #91870](https://github.com/anthropics/claude-code/issues/91870) で
 提案されている実験的な Function Hooks を使うため、API が変わると壊れうる。
-この mod は dotfiles の管理外（`~/.claude/dev-mods/`）にあり、リポジトリには含まれない。
+mod は `install.sh` が `~/.claude/mods/` に置き、`settings.json` の `env.CLAUDE_CODE_PLUGIN_DIRS` が読む。
+devcontainer 版（`features/`）には mod を含めない。
 
 しくみは書き手と読み手に分かれる。
 
