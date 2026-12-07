@@ -4,11 +4,11 @@
 #   $2 $SHARE のテンプレート
 #   $3 $SHARE の statusline スクリプト
 #   $4 refreshInterval の秒数 (空なら付けない)
-#   $5 $SHARE の agent-status スクリプト (省略可。テンプレートの hooks.*.*.hooks[].command が
-#      ホスト向けパス ("~/.claude/agent-status.sh") を指しているところをこれに書き換える。
-#      statusLine と同じ理由 — テンプレートはホスト・コンテナ両方で使い回すため)
+#
+# 旧バージョンが volume に書いた agent-status の hook (配布を止めたスクリプトを指す) は、
+# マージのたびに取り除く。ユーザー自身の hook は残す。
 apply_json_config() {
-    local dest=$1 template=$2 script=$3 refresh=$4 agent_script=${5:-}
+    local dest=$1 template=$2 script=$3 refresh=$4
     [ -f "$template" ] || return 0
     [ -x "$script" ] || return 0
 
@@ -28,17 +28,22 @@ apply_json_config() {
         [ -s "$dest" ] || echo '{}' > "$dest"
         local tmp
         tmp=$(mktemp)
-        if jq -s --argjson sl "$sl" --arg host_hook '~/.claude/agent-status.sh' \
-                  --arg ascript "$agent_script" '
+        if jq -s --argjson sl "$sl" '
+                def is_stale: ((.command // "") | tostring | test("agent-status"));
+                def strip_stale:
+                    if type == "array" then
+                        map(if type == "object" and (.hooks | type) == "array"
+                            then .hooks |= map(select(is_stale | not))
+                            else . end)
+                        | map(select((type == "object" and (.hooks | type) == "array"
+                                      and (.hooks | length) == 0) | not))
+                    else . end;
                 .[0] * .[1]
                 | .statusLine = $sl
-                | if $ascript != "" then
-                    .hooks |= (
-                        (. // {})
-                        | with_entries(.value |= map(.hooks |= map(
-                            if .command == $host_hook then .command = $ascript else . end
-                          )))
-                    )
+                | if (.hooks | type) == "object" then
+                    .hooks |= (with_entries(.value |= strip_stale)
+                              | with_entries(select((.value | type) != "array" or (.value | length) > 0)))
+                    | if .hooks == {} then del(.hooks) else . end
                   else . end' \
              "$dest" "$template" > "$tmp" 2>/dev/null; then
             mv "$tmp" "$dest"
