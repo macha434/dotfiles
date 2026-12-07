@@ -69,10 +69,10 @@ check "keybindings.json のリンク先が SHARE を指す" \
     bash -c '[ "$(readlink /home/vscode/.claude/keybindings.json)" = /usr/local/share/macha-features/claude-keybindings.json ]'
 check "keybindings.json の内容がリポジトリと一致する" \
     diff /home/vscode/.claude/keybindings.json /usr/local/share/macha-features/claude-keybindings.json
-# statusline は 3 行構成。ANSI を落として中身を見る。
+# statusline は 2 行構成。ANSI を落として中身を見る。
 SL=/usr/local/share/macha-features/claude-statusline.sh
-check "statusline が 3 行出す" \
-    bash -c 'echo "{}" | '"$SL"' | wc -l | grep -qx 3'
+check "statusline が 2 行出す" \
+    bash -c 'echo "{}" | '"$SL"' | wc -l | grep -qx 2'
 check "statusline がモデル ID を出す" \
     bash -c 'echo "{\"model\":{\"id\":\"claude-opus-5\"}}" | '"$SL"' \
              | sed "s/\x1b\[[0-9;]*m//g" | grep -q claude-opus-5'
