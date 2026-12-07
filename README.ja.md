@@ -83,7 +83,7 @@ for f in install.sh lib/common.sh install.d/*.sh; do bash -n "$f"; done
 | `lib/common.sh` | OS 判別、Windows のパス解決、`install_file`、ログ出力 |
 | `install.d/<名前>.sh` | ツール1つ分の配置手順。ファイル名がコマンドラインで指定できる名前になる |
 | `vscode/` | VS Code の設定ファイルの実体 |
-| `claude/` | Claude Code の設定ファイルの実体。`settings.json`・ステータスラインのスクリプト・`agent-status.sh`（他セッション表示のペインが読む、各セッションの状態を書く hook スクリプト）・`mods/`（Claude Code の mod。`~/.claude/mods/` に配置）を含む |
+| `claude/` | Claude Code の設定ファイルの実体。`settings.json`・ステータスラインのスクリプト・`agent-status.sh`（各セッションの状態を書く hook スクリプト）を含む |
 | `codex/` | Codex CLI の `config.toml`。`claude/settings.json` と対になる内容にしている |
 | `copilot/` | GitHub Copilot CLI の `settings.json` とステータスラインのスクリプト。`claude/` と対になる内容にしている |
 | `features/` | GHCR に publish する devcontainer feature とそのテスト。`install.sh` は関知しない |
