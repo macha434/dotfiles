@@ -9,39 +9,10 @@
   },
   "model": "sonnet",
   "enableWorkflows": true,
-  "env": {
-    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods"
-  },
   "statusLine": {
     "type": "command",
     "command": "~/.claude/statusline-command.sh",
     "hideVimModeIndicator": true
-  },
-  "hooks": {
-    "SessionStart": [
-      { "hooks": [ { "type": "command", "command": "~/.claude/agent-status.sh", "async": true } ] }
-    ],
-    "UserPromptSubmit": [
-      { "hooks": [ { "type": "command", "command": "~/.claude/agent-status.sh", "async": true } ] }
-    ],
-    "PostToolUse": [
-      { "hooks": [ { "type": "command", "command": "~/.claude/agent-status.sh", "async": true } ] }
-    ],
-    "PostToolUseFailure": [
-      { "hooks": [ { "type": "command", "command": "~/.claude/agent-status.sh", "async": true } ] }
-    ],
-    "Stop": [
-      { "hooks": [ { "type": "command", "command": "~/.claude/agent-status.sh", "async": true } ] }
-    ],
-    "StopFailure": [
-      { "hooks": [ { "type": "command", "command": "~/.claude/agent-status.sh", "async": true } ] }
-    ],
-    "Notification": [
-      { "hooks": [ { "type": "command", "command": "~/.claude/agent-status.sh", "async": true } ] }
-    ],
-    "SessionEnd": [
-      { "hooks": [ { "type": "command", "command": "~/.claude/agent-status.sh", "async": true } ] }
-    ]
   },
   "language": "Japanese",
   "alwaysThinkingEnabled": true,

@@ -1,1 +1,0 @@
-{ "name": "session-hub", "version": "0.1.0", "description": "他セッションの状態ペインと、制限に達したときのリセット案内バンド", "types": "./types/index.d.ts" }

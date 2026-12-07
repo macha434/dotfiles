@@ -121,37 +121,3 @@ printf '%s   %s   %s\n' \
     "$(window_field 7d  .rate_limits.seven_day 7 86400)" \
     "${D}in${R} ${in_tok} ${D}out${R} ${out_tok}"
 
-# agent-status (claude/agent-status.sh が書く) の保守。他セッションの表示はここでは行わない
-# (mod のペインが読む)。自分の session_name を rank 3 で書き、終わったセッションのファイルを消す。
-# done は書き込みから 60 秒だけ残す。更新が止まっただけのものは (入力待ちで放置など) 消さない。
-self=$(q '.session_id')
-now=$(date +%s)
-agent_dir="$HOME/.claude/agent-status"
-
-# session_name (手動 /rename か AI 生成タイトル) は statusLine の JSON にしか
-# 来ない(hooks 側では取れない)ので、自分の agent-status ファイルへの反映はここで行う。
-# name_rank 3 として書き、hooks 側(cwd=1 / 冒頭メッセージ=2)に上書きされないようにする。
-self_name=$(q '.session_name')
-self_file="$agent_dir/$self.json"
-if [ -n "$self_name" ] && [ -f "$self_file" ]; then
-    # rank 3 になった後も、名前が変わっていれば (/rename) 書き直す
-    if [ "$(jq -r '.name // empty' "$self_file" 2>/dev/null)" != "$self_name" ]; then
-        tmp="$self_file.tmp.$$"
-        jq --arg n "$self_name" '.name = $n | .name_rank = 3' "$self_file" > "$tmp" 2>/dev/null \
-            && mv "$tmp" "$self_file"
-    fi
-fi
-
-if [ -d "$agent_dir" ]; then
-    for f in "$agent_dir"/*.json; do
-        [ -e "$f" ] || continue
-        sid=$(jq -r '.session_id // empty' "$f" 2>/dev/null)
-        [ -n "$sid" ] && [ "$sid" != "$self" ] || continue
-
-        ts=$(jq -r '.updated_at // 0' "$f" 2>/dev/null)
-        age=$((now - ${ts:-0}))
-        if [ "$age" -gt 60 ] && [ "$(jq -r '.state // empty' "$f" 2>/dev/null)" = "done" ]; then
-            rm -f "$f" 2>/dev/null
-        fi
-    done
-fi

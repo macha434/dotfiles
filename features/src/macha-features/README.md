@@ -7,7 +7,7 @@ agent の CLI 導入とステータスラインの適用も行う。
 
 ```jsonc
 "features": {
-    "ghcr.io/macha434/dotfiles/macha-features:0.12": {
+    "ghcr.io/macha434/dotfiles/macha-features:0.13": {
         "claude": true,
         "codex": false,
         "copilot": false,
@@ -23,7 +23,7 @@ VS Code のユーザー設定に書けば、以後このマシンで作るすべ
 
 ```jsonc
 "dev.containers.defaultFeatures": {
-    "ghcr.io/macha434/dotfiles/macha-features:0.12": { "claude": true }
+    "ghcr.io/macha434/dotfiles/macha-features:0.13": { "claude": true }
 }
 ```
 
@@ -230,75 +230,6 @@ NORMAL · claude-opus-5 · high · fast off · ctx 8%               ← vim モ�
 
 `in`/`out` は `context_window.total_input_tokens`/`total_output_tokens`。**セッション累計ではなく
 現在のコンテキストウィンドウに乗っているトークン数**で、`/compact` や `/clear` で減る・リセットされる。
-
-### 他セッションの状態表示 (agent-status)
-
-同じマシン上で複数の Claude Code セッション（tmux の別ペイン等）を並行して動かしているとき、
-自分以外のセッションが「処理中／入力待ち／完了／エラー」のどれかを、名前つき・色つきで
-Claude Code の mod（[`claude/mods/session-hub`](../../../claude/mods/session-hub)、`/sessions` のペイン）に出す。ステータスラインには出さない。
-状態を書く側は、ドキュメント化済みの hooks と statusLine だけで組んでいる。
-表示側の mod は [issue #91870](https://github.com/anthropics/claude-code/issues/91870) で
-提案されている実験的な Function Hooks を使うため、API が変わると壊れうる。
-mod は `install.sh` が `~/.claude/mods/` に置き、`settings.json` の `env.CLAUDE_CODE_PLUGIN_DIRS` が読む。
-devcontainer 版（`features/`）には mod を含めない。
-
-しくみは書き手と読み手に分かれる。
-
-- **書き手** [`claude/agent-status.sh`](../../../claude/agent-status.sh)。`settings.json`
-  の `hooks` から `SessionStart`・`UserPromptSubmit`・`PostToolUse`（失敗時含む）・
-  `Stop`・`StopFailure`・`Notification`・`SessionEnd` にぶら下げてある（全部
-  `async: true` — 状態を書くだけで許可判定などはしないので、ユーザー操作をブロックする
-  理由が無い）。stdin の `hook_event_name`（`Notification` はさらに `notification_type`）
-  を見て `~/.claude/agent-status/<session_id>.json` に 1 セッション 1 ファイルで
-  `{name, name_rank, cwd, state, updated_at}` を書く。`state` は
-  `processing`（`UserPromptSubmit`/`PostToolUse`）・`waiting_input`
-  （`Stop`、または `Notification` の `permission_prompt`/`idle_prompt`/`agent_needs_input`）・
-  `done`（`SessionEnd`）・`error`（`StopFailure`）の 4 種類。
-
-  `name` は 3 段階の優先度（`name_rank`）で決め、hook が呼ばれるたびに低い rank へ
-  後退させることはしない（既存ファイルの rank 以上でしか上書きしない）:
-  1. **rank 1: `cwd` ベース。** `.claude/worktrees/<name>` 配下なら worktree 名だけだと
-     どのリポジトリか分からないため `リポジトリ名/worktree名`（例: `dotfiles/my-worktree`）、
-     それ以外は `cwd` の basename。ファイルがまだ無いとき(`SessionStart` 直後)の初期値。
-  2. **rank 2: 最初の指示文の冒頭。** `transcript_path` の `.jsonl` から最初のユーザー
-     発言（サブエージェントの会話は除く）を読んで先頭 24 文字を使う。`UserPromptSubmit`
-     の時点で transcript に記録されているので、これ以降の hook で rank 1 から上がる。
-  3. **rank 3: `session_name`（`--name`/`/rename` や AI 生成タイトル）。** hooks の JSON
-     には来ない（statusLine の JSON にしか無い）フィールドなので、`agent-status.sh` では
-     設定できない。`claude/statusline-command.sh` 側が自分の `session_name` を検知した
-     ときに rank 3 として書き込む。
-
-  rank を分けている理由は、`Stop`/`SessionEnd` のたびに `name` を作り直すと、途中で
-  ついたタイトルが消えて `cwd` 表示に戻ってしまう（`done` になった瞬間に限って
-  タイトルが消える、という分かりづらい挙動になる）ため。AI 生成タイトルは日本語で
-  指示しても英語 3〜5 単語程度になる傾向があり、日本語のまま出したい場合は rank 2
-  （最初の指示文の冒頭）のほうが有効なことが多い。
-- **読み手（保守）** `claude/statusline-command.sh` の末尾。表示はせず、まず自分自身の `session_name` が
-  取れていれば、自分の `~/.claude/agent-status/<自分の session_id>.json` を rank 3
-  として上書きする（前述の通り hooks からは書けない情報のため、ここでしか書けない）。
-  そのうえで `~/.claude/agent-status/*.json` を舐めて、終わった（`done`）ものを消す。
-  表示側（mod のペイン）は同じファイルを読み、自分を除き、プロジェクト（`cwd` のリポジトリ名、
-  worktree は親にまとめる）ごとに状態の絵文字と `name` を並べる（processing=`🔥`、
-  waiting_input=`✋`、done=`🎉`、error=`🚨`）。
-  `done` はセッション終了が見えた証拠として 60 秒だけ残してから削除する（即消すと「完了した」の
-  一瞬が見えない）。更新が止まっているだけのもの（入力待ちで放置など）は消さない。表示側は
-  `claude agents --json` に載っているセッションだけを出し、更新が新しい順に最大 5 件に絞る。
-  `claude agents` が取れないときだけは、更新が 15 分止まったものを表示から外す（ファイルは消さない）。
-
-同一マシン内のセッション同士が `~/.claude/` を共有していることに依存する。Claude Code
-Remote 経由のクラウドセッションは別コンテナで動き、この `~/.claude/` を共有しないため
-**今のところ対象外**（あちらの状態を取るなら制御プレーン API を統合する別実装が要る）。
-
-**devcontainer 版 (`features/`) にも反映済み。** `agent-status.sh` を
-`statusline-command.sh` と同じ扱いにした:`assets.tsv` に追記して
-`features/src/macha-features/claude/agent-status.sh` へ同期し、`install.sh` が
-`$SHARE/claude-agent-status.sh` としてイメージ側に配置する。`claude/settings.json`
-テンプレート側の `hooks.*.*.hooks[].command` はホスト向けの `~/.claude/agent-status.sh`
-を書いているため（`statusLine.command` が `~/.claude/statusline-command.sh` を書いているのと
-同じ理由）、`lib/settings.sh` の `apply_json_config` に 5 番目の引数
-（`$SHARE/claude-agent-status.sh`）を足し、マージ後に `~/.claude/agent-status.sh` を
-指しているコマンドだけ `$SHARE` 側のパスへ jq で書き換えるようにした。Copilot 側の呼び出しは
-5 番目の引数を渡さない（空文字扱い）ので、この書き換えは走らない。
 
 表示を変えたいときは `claude/statusline-command.sh` を編集する。ホスト側は
 `./install.sh claude` で即反映される。**コンテナ側に反映するには `version` を上げること。**
