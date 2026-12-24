@@ -97,7 +97,7 @@ volume "agent-state"
 | **ビルド時** `install.sh` (root) | volume のマウント先を用意、symlink（`~/.claude` `~/.codex` `~/.copilot` `~/.claude.json` `~/.config/gh`）、Claude Code / Copilot / Graphify の CLI、設定テンプレートと statusline スクリプトの配置 | コピーアップに乗せるにはビルド時でないといけない。Claude Code・Copilot・Graphify はどれも `~/.local/` に入る（volume の外）のでイメージに焼ける |
 | **起動ごと** `entrypoint.sh` (root) | 所有権の補正、claude/settings.json と copilot/settings.json へのテンプレートマージ、keybindings.json の symlink | どちらも volume の中。ビルド時に書くとコピーアップが起きる初回にしか届かない |
 | **作成後** `ensure-codex.sh` (remote user) | Codex CLI | 下記 |
-| **作成後** `ensure-skills.sh` (remote user、`ensure-codex.sh` の後) | lean / luna-shunt の marketplace 追加とインストール、有効な `claude`/`codex`/`copilot` への Graphify スキル登録 | プラグインとスキルは `~/.claude/`・`~/.codex/`・`~/.copilot/` 配下(いずれも volume の中)へ書き込むため、CLI 本体と同じく volume マウント後でないと書けない |
+| **作成後** `ensure-skills.sh` (remote user、`ensure-codex.sh` の後) | lean / luna-shunt / macha-agent-kit の marketplace 追加とインストール、有効な `claude`/`codex`/`copilot` への Graphify スキル登録 | プラグインとスキルは `~/.claude/`・`~/.codex/`・`~/.copilot/` 配下(いずれも volume の中)へ書き込むため、CLI 本体と同じく volume マウント後でないと書けない |
 
 ### Codex だけ扱いが違う理由
 
@@ -297,7 +297,7 @@ CLI のインストールは remote user で走らせている。Claude Code と
 いなくなって失敗する（実測: `curl: (23) Failure writing output to destination`。
 CI で実際に踏んだ）。
 
-## lean / luna-shunt / copilot plugin
+## lean / luna-shunt / macha-agent-kit / copilot plugin
 
 `claudeSkills`・`codexSkills`・`copilotSkills` は「入れるか入れないか」の
 一つの switch で、「何を」インストールするかは持たない。中身は
