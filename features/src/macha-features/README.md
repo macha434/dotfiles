@@ -7,7 +7,7 @@ agent の CLI 導入とステータスラインの適用も行う。
 
 ```jsonc
 "features": {
-    "ghcr.io/macha434/dotfiles/macha-features:0.13": {
+    "ghcr.io/macha434/dotfiles/macha-features:0.14": {
         "claude": true,
         "codex": false,
         "copilot": false,
@@ -23,7 +23,7 @@ VS Code のユーザー設定に書けば、以後このマシンで作るすべ
 
 ```jsonc
 "dev.containers.defaultFeatures": {
-    "ghcr.io/macha434/dotfiles/macha-features:0.13": { "claude": true }
+    "ghcr.io/macha434/dotfiles/macha-features:0.14": { "claude": true }
 }
 ```
 
