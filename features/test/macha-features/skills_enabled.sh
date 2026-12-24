@@ -36,6 +36,9 @@ check "claude marketplace macha434-plugins が追加されている" \
 check "claude plugin lean が入っている" \
     bash -c '/home/vscode/.local/bin/claude plugin list --json \
              | jq -e "any(.[]; .id == \"lean@macha434-plugins\")" >/dev/null'
+check "claude plugin macha-agent-kit が入っている" \
+    bash -c '/home/vscode/.local/bin/claude plugin list --json \
+             | jq -e "any(.[]; .id == \"macha-agent-kit@macha434-agent-kit\")" >/dev/null'
 
 check "codex marketplace macha434-plugins が追加されている" \
     bash -c 'PATH="/home/vscode/.local/bin:$PATH" codex plugin marketplace list --json \
@@ -43,6 +46,9 @@ check "codex marketplace macha434-plugins が追加されている" \
 check "codex plugin luna-shunt が入っている" \
     bash -c 'PATH="/home/vscode/.local/bin:$PATH" codex plugin list --json \
              | jq -e "any(.installed[]?; .pluginId == \"luna-shunt@macha434-plugins\")" >/dev/null'
+check "codex plugin macha-agent-kit が入っている" \
+    bash -c 'PATH="/home/vscode/.local/bin:$PATH" codex plugin list --json \
+             | jq -e "any(.installed[]?; .pluginId == \"macha-agent-kit@macha434-agent-kit\")" >/dev/null'
 
 check "copilot CLI が入っている" test -x /home/vscode/.local/bin/copilot
 check "copilotSkillsを有効にしてもカタログが空なら何も入らない" \

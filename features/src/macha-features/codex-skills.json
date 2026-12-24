@@ -3,5 +3,10 @@
     "name": "luna-shunt",
     "repo": "macha434/luna-shunt",
     "marketplace": "macha434-plugins"
+  },
+  {
+    "name": "macha-agent-kit",
+    "repo": "macha434/macha-agent-kit",
+    "marketplace": "macha434-agent-kit"
   }
 ]
